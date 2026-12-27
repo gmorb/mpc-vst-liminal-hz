@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **MPC could crash with Liminal Hz loaded** (Gen 1). The playhead's sample counter started at a value that doesn't fit
+  in 32 bits, so it began with whatever was in memory. When that was negative, reading the Playhead parameter's text
+  read outside its list. It could happen without touching anything if an addin polls the plugins' parameters, as MPC
+  Commander does.
+
 ## 1.5.0
 
 The biggest update yet: an on-screen keyboard, FREEZE and END SYNC, a ROOM page, and SCAN, which reads the reverb's
