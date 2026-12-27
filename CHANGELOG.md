@@ -7,6 +7,8 @@
   in 32 bits, so it began with whatever was in memory. When that was negative, reading the Playhead parameter's text
   read outside its list. It could happen without touching anything if an addin polls the plugins' parameters, as MPC
   Commander does.
+- **MPC could crash while exiting after Liminal Hz was unloaded**, for example on New Project in MPC OS 3.11, which
+  restarts MPC. The plugin left exit handlers behind that pointed into the unloaded library.
 
 ## 1.5.0
 
