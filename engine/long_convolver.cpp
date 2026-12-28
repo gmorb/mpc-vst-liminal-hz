@@ -139,7 +139,7 @@ void LongConvolver::process(const float* in, float* out, int n) {
     head_->push(in + off, o);
     for (auto& sp : stages_) {
       Stage& s = *sp;
-      const long m = sample_ / s.w;                         // this output W-block's part, if it's there
+      const long m = (long)(sample_ / s.w);                 // this output W-block's part, if it's there
       const int at = (int)(sample_ % s.w);
       if (s.ready.load(std::memory_order_acquire) >= m) {
         const float* t = &s.out[m % 3][at];
@@ -149,7 +149,7 @@ void LongConvolver::process(const float* in, float* out, int n) {
       }
       memcpy(&s.in_ring[(size_t)(sample_ % (4L * s.w))], in + off, kHost * sizeof(float));
       if ((sample_ + kHost) % s.w == 0) {                   // input W-block j complete
-        const long j = (sample_ + kHost) / s.w - 1;
+        const long j = (long)((sample_ + kHost) / s.w - 1);
         if (mode_ == Inline) job(s, j);
         else { s.requested.store(j, std::memory_order_release); sem_post(&s.sem); }
       }

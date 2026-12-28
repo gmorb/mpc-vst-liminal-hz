@@ -16,6 +16,14 @@
 #include <vector>
 #include "long_convolver.h"
 #include "platform.h"
+namespace irrev {
+struct ConvolverClock {                                                // a convolver that has already run for `start` samples
+  static void set(LongConvolver& c, long long start) {                  // (Inline only: a worker counts its own blocks)
+    c.sample_ = start;
+    for (auto& s : c.stages_) s->ready = (long)(start / s->w) + 1;
+  }
+};
+}
 using namespace irrev;
 static const double RATE = 44100;
 static const int B = 128;
@@ -31,7 +39,7 @@ static std::vector<float> make_ir(size_t n, unsigned seed) {            // a rev
 }
 
 // the convolver (all three methods) against direct convolution: irn taps, xn input samples, far = the far stage's block
-static int check_one(size_t irn, size_t xn, int far) {
+static int check_one(size_t irn, size_t xn, int far, long long start = 0) {
   int fails = 0;
   auto h = make_ir(irn, 3);
   std::mt19937 r(5); std::normal_distribution<float> g(0.f, 0.1f);
@@ -40,7 +48,9 @@ static int check_one(size_t irn, size_t xn, int far) {
   for (size_t i = 0; i < xn; i++) { double a = 0; for (size_t k = 0; k <= i && k < irn; k++) a += (double)h[k] * x[i - k]; ref[i] = a; }
   double rr = 0; for (double v : ref) rr += v * v; rr = std::sqrt(rr / xn);
   for (auto mode : {LongConvolver::Uniform, LongConvolver::Inline, LongConvolver::Threaded}) {
+    if (start && mode != LongConvolver::Inline) continue;
     LongConvolver c(h, mode, far);
+    if (start) ConvolverClock::set(c, start);
     std::vector<float> y(xn);
     double next = wall_s();
     for (size_t p = 0; p < xn; p += B) {
@@ -68,6 +78,8 @@ static int check() {
   fails += check_one(13230 /* 0.3 s: head + tail */, 44160, 0);         // (a whole number of 128-sample blocks)
   fails += check_one(20000, 61440, 6144);   // head + 2048 stage + a far stage (6144: taps from 12288; small, to be quick)
   fails += check_one(40000, 98304, 16384);  // head + 2048 stage + the Gen 2 far stage (16384: taps from 32768)
+  printf("across 2^31 samples (13.5 h at 44.1 kHz):\n");
+  fails += check_one(40000, 98304, 16384, (1LL << 31) - 49152);
   printf("%s\n", fails ? "FAILED" : "PASSED");
   return fails ? 1 : 0;
 }

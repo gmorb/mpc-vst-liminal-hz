@@ -166,7 +166,7 @@ class ReverbEngine {
   std::unique_ptr<OnsetDetector> onset_;  // notes heard in the input (audio thread)
   std::atomic<bool> note_{false};         // a MIDI note-on arrived
   std::atomic<long> notes_{0};
-  long play_t_ = 1L << 40;                // samples since the last note
+  long long play_t_ = 1LL << 40;          // samples since the last note (long is 32 bits on Gen 1: too small for this)
   std::atomic<int> playhead_{0};                 // 0 = no IR (the dry signal at full level), 1 = an IR (dry at 1 - mix)
   static constexpr int kRetire = 32;
   std::atomic<ReverbIR*> retired_[kRetire] = {};

@@ -34,6 +34,14 @@
 
 using namespace irrev;
 
+// ---- unloading --------------------------------------------------------------------------------------------------
+// Statics with destructors (kHeads in set_chunk, and some in the C++ runtime) register them with __cxa_atexit. A
+// library's start files run those when it is unloaded, but Zig links the device builds without them: the handlers stayed
+// behind, and MPC called into the unloaded plugin when it exited (New Project does that). Harmless when done twice.
+extern "C" void __cxa_finalize(void*);
+extern "C" __attribute__((visibility("hidden"))) void* __dso_handle;
+__attribute__((destructor)) static void run_exit_handlers() { __cxa_finalize(&__dso_handle); }
+
 // ---- VST2 ABI (hand-written; no Steinberg SDK) ------------------------------------------------------------------
 struct AEffect;
 typedef intptr_t (*audioMasterCallback)(AEffect*, int32_t, int32_t, intptr_t, void*, float);

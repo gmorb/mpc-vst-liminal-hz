@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **MPC could crash with Liminal Hz loaded** (Gen 1). The playhead's sample counter started at a value that doesn't fit
+  in 32 bits, so it began with whatever was in memory. When that was negative, reading the Playhead parameter's text
+  read outside its list. It could happen without touching anything if an addin polls the plugins' parameters, as MPC
+  Commander does.
+- **MPC could crash while exiting after Liminal Hz was unloaded**, for example on New Project in MPC OS 3.11, which
+  restarts MPC. The plugin left exit handlers behind that pointed into the unloaded library.
+- **MPC crashed after about 13.5 hours with Liminal Hz loaded** (Gen 1, at 44.1 kHz). The convolver's sample counter
+  overflowed 32 bits and the next block was read from outside its buffers.
+
 ## 1.5.0
 
 The biggest update yet: an on-screen keyboard, FREEZE and END SYNC, a ROOM page, and SCAN, which reads the reverb's

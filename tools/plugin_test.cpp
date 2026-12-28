@@ -5,6 +5,7 @@
 // projects (also from a moved card), TONE3000 against tools/t3k_mock.py (when MPCNAM_T3K_API is set), browsing
 // while audio runs on another thread, and closing.
 #include <dlfcn.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <atomic>
 #include <chrono>
@@ -1140,7 +1141,18 @@ int main(int argc, char** argv) {
   d->d(d, 1, 0, 0, nullptr, 0); a->d(a, 1, 0, 0, nullptr, 0);
   double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   CHECK(ms < 2000, "instances close promptly (%.0f ms for two)", ms);
+  { // MPC unloads the plugin, then exits (New Project restarts it): no exit handler may be left pointing into the plugin
+    dlclose(h);
+    void* still = dlopen(argv[1], RTLD_NOW | RTLD_NOLOAD);       // (g++ marks the PC build as never unloaded)
+    fflush(stdout);
+    const pid_t pid = fork();
+    if (pid == 0) exit(0);
+    int st = 0; waitpid(pid, &st, 0);
+    CHECK(pid > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0, "a clean exit after the plugin is closed (%s, wait status 0x%x)",
+          still ? "still loaded" : "unloaded", st);
+  }
   fs::remove_all(m1, ec); fs::remove_all(m2, ec);
   printf("%s (%d failure%s)\n", fails ? "FAILED" : "PASSED", fails, fails == 1 ? "" : "s");
+  fflush(stdout);                                               // (a handler left behind crashes this process too)
   return fails ? 1 : 0;
 }

@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <new>
 #include <random>
 #include <string>
 #include <vector>
@@ -843,6 +844,22 @@ int main(int argc, char** argv) {
     CHECK(bright(la, n / 4) < 0.5 * bright(l0, n / 4) && std::fabs(lv_a) < 3, "AGE 100%%: darker (brightness x%.2f), level %+.1f dB",
           bright(la, n / 4) / bright(l0, n / 4), lv_a);
     CHECK(back < 1e-6, "MOTION and AGE back at 0: the wet is untouched again (max diff %.1e)", back);
+  }
+  { // the playhead before the first note, in an engine built in used memory (as a host's heap gives it): a member left
+    // uninitialised keeps the old bytes. Volatile, so the compiler can't drop the fill.
+    const std::vector<float> in(128, 0.0f);
+    for (int fill : {0x00, 0x01, 0x80, 0xFF}) {
+      void* mem = ::operator new(sizeof(ReverbEngine), std::align_val_t(alignof(ReverbEngine)));
+      for (size_t i = 0; i < sizeof(ReverbEngine); i++) ((volatile unsigned char*)mem)[i] = (unsigned char)fill;
+      ReverbEngine* e = new (mem) ReverbEngine(RATE);
+      e->set_ir(ir_of({decay((size_t)RATE, 5, 0.1f)}));
+      std::vector<float> ol(128), orr(128);
+      int lo = 0, hi = 0;
+      for (int b = 0; b < 40; b++) { e->process(in.data(), in.data(), ol.data(), orr.data(), 128); lo = std::min(lo, e->playhead()); hi = std::max(hi, e->playhead()); }
+      CHECK(lo == 0 && hi == 0, "the playhead is hidden before the first note, memory filled with 0x%02X (%d..%d)", fill, lo, hi);
+      e->~ReverbEngine();
+      ::operator delete(mem, std::align_val_t(alignof(ReverbEngine)));
+    }
   }
   printf("%s (%d failure%s)\n", fails ? "FAILED" : "PASSED", fails, fails == 1 ? "" : "s");
   return fails ? 1 : 0;

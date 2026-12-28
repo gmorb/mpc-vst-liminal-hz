@@ -89,7 +89,8 @@ class LongConvolver {
   size_t length_;
   std::unique_ptr<Upols> head_;
   std::vector<std::unique_ptr<Stage>> stages_;
-  long sample_ = 0;                        // samples processed (audio thread)
+  long long sample_ = 0;                   // samples processed (audio thread; long is 32 bits on Gen 1: full after 13.5 h)
+  friend struct ConvolverClock;            // (tools/bench_reverb.cpp --check starts the count just below that)
   std::atomic<bool> stop_{false};
 };
 

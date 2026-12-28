@@ -788,7 +788,7 @@ void ReverbEngine::block(const float* in_l, const float* in_r, float* out_l, flo
       const long total = (long)delay + (long)cur_->frames;
       if (play_t_ < total) col = 1 + (int)((long long)kPlay * play_t_ / std::max(1L, total));
     }
-    playhead_.store(std::min(col, kPlay), std::memory_order_relaxed);
+    playhead_.store(std::min(std::max(col, 0), kPlay), std::memory_order_relaxed);   // (it indexes the display texts)
   }
   const float target = cur_ ? 1.0f : 0.0f;                  // the wet share eases in and out with the IR
   // mix, width and output glide to a new value over the block (a step from one block to the next zippered)
