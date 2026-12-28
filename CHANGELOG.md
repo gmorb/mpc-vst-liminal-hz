@@ -9,6 +9,8 @@
   Commander does.
 - **MPC could crash while exiting after Liminal Hz was unloaded**, for example on New Project in MPC OS 3.11, which
   restarts MPC. The plugin left exit handlers behind that pointed into the unloaded library.
+- **MPC crashed after about 13.5 hours with Liminal Hz loaded** (Gen 1, at 44.1 kHz). The convolver's sample counter
+  overflowed 32 bits and the next block was read from outside its buffers.
 
 ## 1.5.0
 
